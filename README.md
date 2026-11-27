@@ -31,6 +31,14 @@ An interactive web app covering every precalculus concept you need before calcul
 - **Spaced-repetition flashcards** (Leitner boxes) for the 90+ formulas you must know cold.
 - **Mixed diagnostic exam** with a per-module breakdown and a full review of every answer.
 - **Printable cheat sheet.**
+- **[Magic Hexagon trainer](https://dapafinance-ux.github.io/precalc-for-calc/magic-hexagon/)** (`magic-hexagon/`) covers the 27 trig identities the hexagon encodes: 6 reciprocal, 12 quotient, 6 product, and 3 Pythagorean, plus 6 optional cofunction identities as a bonus. It has five tabs:
+  - **Explore:** trace each identity on the hexagon and check it numerically at any x.
+  - **Practice:** instant feedback on every answer.
+  - **Test:** generated tests, including a 27-identity gauntlet.
+  - **Sprint:** answer as many as you can in 60 seconds.
+  - **All identities:** printable reference.
+
+  The page has five question types: fill the blank, click the vertex, true or false, name the family, and build an identity. Every answer key is verified numerically.
 
 Progress is saved in the browser's `localStorage`.
 

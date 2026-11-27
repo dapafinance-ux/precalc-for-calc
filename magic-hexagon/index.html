@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Magic Hexagon | Precalc → Calc</title>
+<meta name="description" content="Interactive magic hexagon for trig identities: explore the reciprocal, quotient, product and Pythagorean rules, then test yourself on randomly generated questions." />
+<link rel="stylesheet" href="../css/style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⬡</text></svg>" />
+<style>
+  .view { display: none; }
+  .view.active { display: block; }
+  .mh-hero { margin-bottom: 22px; }
+  .mh-hero .lede { margin-bottom: 0; }
+  kbd { font: 600 0.68rem var(--mono); color: var(--muted); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; margin-right: 8px; }
+  .btn kbd { color: inherit; border-color: rgba(0,0,0,0.25); margin: 0 0 0 8px; }
+
+  /* hexagon */
+  .hx { width: 100%; max-width: 420px; display: block; margin: 0 auto; user-select: none; -webkit-user-select: none; overflow: visible; }
+  .hx .edge { fill: none; stroke: rgba(255,255,255,0.3); stroke-width: 1.6; }
+  .hx .spoke { stroke: rgba(255,255,255,0.14); stroke-width: 1.2; }
+  .hx .tri { fill: transparent; transition: fill 0.2s; }
+  .hx .tri.down { fill: rgba(79,209,139,0.055); }
+  .hx .tri.hl { fill: rgba(79,209,139,0.24); }
+  .hx .node circle { fill: #131b31; stroke: rgba(255,255,255,0.26); stroke-width: 1.6; transition: stroke 0.15s, fill 0.15s; }
+  .hx .node text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .hx .lbl { fill: #e8ecf6; font: 600 18px var(--serif); }
+  .hx .one .lbl { font-size: 23px; fill: #fff; }
+  .hx .qm { display: none; fill: var(--muted); font: 600 18px var(--sans); }
+  .hx.nolabels .node:not(.one) .lbl { display: none; }
+  .hx.nolabels .node:not(.one) .qm { display: block; }
+  .hx .val { display: none; fill: #f5b942; font: 500 13px var(--mono); }
+  .hx.vals .val { display: block; }
+  .hx .badge { fill: #5ec8f2; font: 700 14px var(--sans); }
+  .hx.interactive .node { cursor: pointer; }
+  .hx.interactive .node:hover circle { stroke: #f5b942; fill: #1a2440; }
+  .hx .node:focus { outline: none; }
+  .hx .node:focus-visible circle { stroke: #f5b942; stroke-width: 3; }
+  .hx .hlline { stroke-width: 3.4; fill: none; stroke-linecap: round; }
+  .hx .flt circle { stroke: #f5b942; stroke-dasharray: 4 4; stroke-width: 2.4; }
+  .hx .tgt circle { stroke: #f5b942; stroke-width: 3.2; fill: rgba(245,185,66,0.18); }
+  .hx .num circle, .hx .fac circle { stroke: #5ec8f2; stroke-width: 3; fill: rgba(94,200,242,0.15); }
+  .hx .den circle, .hx .mir circle { stroke: #b48cf2; stroke-width: 3; fill: rgba(180,140,242,0.15); }
+  .hx .partner circle, .hx .ctr circle { stroke: #ef6f6c; stroke-width: 3; fill: rgba(239,111,108,0.14); }
+  .hx .top circle { stroke: #4fd18b; stroke-width: 3; fill: rgba(79,209,139,0.15); }
+  .hx .bot circle { stroke: #f5b942; stroke-width: 3.2; fill: rgba(245,185,66,0.18); }
+  .hx .pick circle { stroke: #5ec8f2; stroke-width: 3; stroke-dasharray: 5 4; fill: rgba(94,200,242,0.14); }
+  .hx .node.ok circle { stroke: #4fd18b; stroke-width: 3.6; stroke-dasharray: none; fill: rgba(79,209,139,0.24); }
+  .hx .node.bad circle { stroke: #ef6f6c; stroke-width: 3.6; stroke-dasharray: none; fill: rgba(239,111,108,0.24); }
+  .caption { color: #c3cbe0; font-size: 0.92rem; text-align: center; min-height: 2.8em; margin: 6px 6px 10px; }
+
+  /* math typesetting */
+  .ident { display: inline-flex; align-items: center; flex-wrap: wrap; row-gap: 6px; font: 400 1.2rem/1.35 var(--serif); color: #fff; }
+  .ident-wrap { margin: 4px 0 18px; overflow-x: auto; }
+  .ident-wrap .ident { font-size: 1.7rem; }
+  .ident .x { font-style: italic; margin-left: 0.2em; }
+  .ident .x.nx { margin-left: 0; }
+  .ident sup { font-size: 0.6em; line-height: 0; position: relative; top: -0.55em; vertical-align: baseline; margin-left: 0.04em; }
+  .caption:empty { display: none; }
+  .ident .eq { margin: 0 0.4em; color: var(--muted); }
+  .ident .op { margin: 0 0.3em; color: var(--muted); }
+  .ident .paren { color: var(--muted); margin: 0 0.06em; }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.12em; }
+  .frac > span { padding: 0 0.28em; line-height: 1.3; display: inline-flex; align-items: center; justify-content: center; }
+  .frac > .num { border-bottom: 1.5px solid currentColor; }
+  .frac.sm { font-size: 0.66em; }
+  .blank { display: inline-flex; align-items: center; justify-content: center; min-width: 2.1em; height: 1.45em; padding: 0 0.35em; margin: 1px 0; border: 1.5px dashed #f5b942; border-radius: 7px; color: #f5b942; font: 600 0.8em var(--sans); }
+  .blank.filled { border-style: solid; border-color: #5ec8f2; color: #fff; font: 400 1em var(--serif); }
+  .blank.ok { border-color: #4fd18b; background: rgba(79,209,139,0.13); }
+  .blank.bad { border-color: #ef6f6c; background: rgba(239,111,108,0.13); }
+
+  /* layout */
+  .modehead { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+  .modehead h2 { margin-bottom: 0.2em; }
+  .modehead p { margin: 0; }
+  .statline { display: flex; gap: 8px; flex-wrap: wrap; }
+  .statline .pill { font-size: 0.82rem; padding: 4px 11px; }
+  .qgrid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+  .hexcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 14px 6px; position: sticky; top: 76px; }
+  .qbox { transition: border-color 0.15s, box-shadow 0.15s; }
+  .qbox.flash-ok { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(79,209,139,0.18); }
+  .qbox.flash-bad { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(239,111,108,0.18); }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .opts.two { grid-template-columns: 1fr 1fr; }
+  .opts .choice { display: flex; align-items: center; font-size: 1.02rem; }
+  .opts .choice .fn { font-family: var(--serif); }
+  .hint-in { color: #c3cbe0; margin: 0 0 10px; }
+  .famdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; flex: none; }
+  .famtag { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fc); border: 1px solid var(--fc); border-radius: 20px; padding: 1px 9px; margin-right: 8px; }
+  .solution p { margin: 0.45em 0; }
+  .solution .vlist { display: grid; gap: 8px; margin: 6px 0; }
+  .settings { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 14px 0 18px; }
+  .settings summary { cursor: pointer; font-weight: 600; }
+  .setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 12px 0 6px; }
+  .setlabel { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .settings .check { margin: 5px 0; }
+  .startcard { max-width: 760px; }
+  .startcard .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  .history { margin-top: 14px; }
+  .history .pill { margin-right: 6px; }
+
+  /* explore */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: transparent; color: var(--muted); border: 1px solid var(--line-2); border-radius: 20px; padding: 4px 12px; font: 600 0.82rem var(--sans); cursor: pointer; display: inline-flex; align-items: center; }
+  .chip:hover { color: var(--text); }
+  .chip.on { color: var(--text); background: rgba(255,255,255,0.07); border-color: var(--fc, var(--c1)); }
+  .chip .famdot { margin-right: 6px; }
+  .rulecard { background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 0.93rem; color: #c3cbe0; }
+  .rulecard p { margin: 0.3em 0; }
+  .ilist { position: relative; max-height: 320px; overflow-y: auto; display: grid; gap: 2px; padding-right: 4px; }
+  .ilist .grouphead { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; padding: 8px 10px 2px; }
+  .irow { display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 5px 10px; color: inherit; cursor: pointer; font: inherit; }
+  .irow:hover { background: rgba(255,255,255,0.04); }
+  .irow.sel { border-color: var(--c1); background: rgba(245,185,66,0.08); }
+  .irow .ident { font-size: 1.08rem; flex: 1; }
+  .mpill { font: 600 0.68rem var(--mono); color: var(--muted); padding: 1px 7px; border-radius: 10px; background: rgba(255,255,255,0.05); white-space: nowrap; }
+  .mpill.good { color: var(--ok); background: rgba(79,209,139,0.13); }
+  .mpill.mid { color: var(--c1); background: rgba(245,185,66,0.13); }
+  .mpill.low { color: var(--bad); background: rgba(239,111,108,0.13); }
+  .checkline { font-family: var(--mono); font-size: 0.9rem; }
+  .okc { color: var(--ok); } .warnc { color: var(--c1); }
+
+  /* test / sprint */
+  .sp-head { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sp-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 18px; display: flex; align-items: baseline; gap: 8px; }
+  .sp-stat span { font: 600 1.7rem/1 var(--serif); color: var(--c1); min-width: 2.2ch; }
+  .sp-stat small { color: var(--muted); }
+  .bar.timer { margin-bottom: 16px; height: 8px; }
+  .result h2, .resultwrap > h2 { margin-top: 10px; }
+  .bdwrap { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+  .bdwrap table.breakdown { margin: 12px 0; }
+  table.breakdown th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding: 6px 12px; }
+  .revgrid { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; align-items: start; }
+  .minihex { width: 190px; }
+  .rev .ident { font-size: 1.15rem; }
+
+  /* reference */
+  .refgrid { columns: 2 420px; column-gap: 18px; margin-top: 18px; }
+  .reflist { display: grid; gap: 2px; }
+  .refrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: inherit; padding: 5px 8px; border-radius: 8px; }
+  .refrow:hover { background: rgba(255,255,255,0.04); text-decoration: none; }
+  .refrow .ident { font-size: 1.1rem; }
+
+  @media (max-width: 900px) {
+    .qgrid { grid-template-columns: 1fr; }
+    .hexcard { position: static; }
+    .qgrid.hexfirst .hexcard { order: -1; }
+    .hx { max-width: 360px; }
+  }
+  @media (max-width: 560px) {
+    .ident-wrap .ident { font-size: 1.35rem; }
+    .revgrid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .mh-hero, #view-explore, #view-practice, #view-test, #view-sprint, #ref-print { display: none !important; }
+    #view-reference { display: block !important; }
+    .ident, .refrow { color: #000 !important; }
+    .mpill { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="../" class="brand"><span class="brand-mark">∫</span><span>Precalc<span class="arrow">→</span>Calc</span></a>
+  <nav class="topnav" id="nav">
+    <a href="#explore" data-tab="explore">Explore</a>
+    <a href="#practice" data-tab="practice">Practice</a>
+    <a href="#test" data-tab="test">Test</a>
+    <a href="#sprint" data-tab="sprint">Sprint</a>
+    <a href="#reference" data-tab="reference">All identities</a>
+  </nav>
+</header>
+
+<main id="app" tabindex="-1">
+  <section class="mh-hero">
+    <p class="eyebrow">Trigonometry · Identities</p>
+    <h1>The Magic <em>Hexagon</em></h1>
+    <p class="lede">Six functions around a 1, four rules, <b>27 identities</b>. Learn the rules on the hexagon, then test yourself on randomly generated questions. Every answer key is checked numerically before you see the question.</p>
+  </section>
+
+  <!-- EXPLORE -->
+  <section class="view" id="view-explore">
+    <div class="widget">
+      <div class="widget-title"><span class="dot"></span>Explore the hexagon<span class="muted small" style="margin-left:auto;font-weight:450">Click a vertex to filter · click an identity to trace it</span></div>
+      <div class="widget-body">
+        <div class="widget-canvas">
+          <svg id="hx-explore" aria-label="Magic hexagon"></svg>
+          <p class="caption" id="ex-caption"></p>
+          <div class="controls">
+            <div class="slider"><span class="slabel">x</span><input type="range" id="ex-theta" min="0" max="360" step="1" value="30" aria-label="angle x in degrees" /><span class="sval" id="ex-theta-v">30°</span></div>
+            <label class="check"><input type="checkbox" id="ex-snap" checked /> Snap x to multiples of 15°</label>
+            <label class="check"><input type="checkbox" id="ex-vals" checked /> Show each function's value at x</label>
+            <label class="check"><input type="checkbox" id="ex-labels" checked /> Show labels (turn off to quiz yourself on positions)</label>
+          </div>
+        </div>
+        <div class="widget-side">
+          <div class="chips" id="ex-fams"></div>
+          <div class="rulecard" id="ex-rule"></div>
+          <div class="muted small" id="ex-filter"></div>
+          <div class="ilist" id="ex-list"></div>
+          <div class="readout" id="ex-check"></div>
+          <div class="btnrow" style="margin:0"><button class="btn ghost small" id="ex-tour">▶ Tour the list</button><button class="btn ghost small" id="ex-clear">Clear</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRACTICE -->
+  <section class="view" id="view-practice">
+    <div class="modehead">
+      <div><h2>Practice</h2><p class="muted">Untimed, with instant feedback. After each answer the identity's path is drawn on the hexagon.</p></div>
+      <div class="statline" id="pr-stats"></div>
+    </div>
+    <details class="settings" id="pr-settings"></details>
+    <div class="qgrid" id="pr-grid">
+      <div id="pr-q"></div>
+      <div class="hexcard"><svg id="hx-practice" aria-label="Magic hexagon"></svg><p class="caption" id="pr-caption"></p></div>
+    </div>
+  </section>
+
+  <!-- TEST -->
+  <section class="view" id="view-test"><div id="ts-root"></div></section>
+
+  <!-- SPRINT -->
+  <section class="view" id="view-sprint"><div id="sp-root"></div></section>
+
+  <!-- REFERENCE -->
+  <section class="view" id="view-reference"><div id="ref-root"></div></section>
+</main>
+
+<footer class="foot">Progress is saved in this browser only. <button class="linkbtn" id="reset-progress">Reset hexagon progress</button></footer>
+
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   MODEL: the hexagon and every identity it encodes
+   Rim order (clockwise from top-left): sin, cos, cot, csc, sec, tan. Center: 1.
+   ========================================================= */
+const F = ['sin', 'cos', 'cot', 'csc', 'sec', 'tan'];
+const TOK = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', '1'];
+const step = (f, k) => F[(((F.indexOf(f) + k) % 6) + 6) % 6];
+const opp = f => step(f, 3);
+const MIRROR = { sin: 'cos', cos: 'sin', tan: 'cot', cot: 'tan', sec: 'csc', csc: 'sec' };
+const COL = { c1: '#f5b942', c2: '#5ec8f2', c3: '#ef6f6c', c4: '#b48cf2', ok: '#4fd18b' };
+
+const FAM = {
+  rec: { name: 'Reciprocal', color: COL.c3, rule: 'Opposite vertices, straight through the 1 in the center, are reciprocals: they multiply to 1.' },
+  quo: { name: 'Quotient', color: COL.c2, rule: 'Start at any vertex and walk the rim in either direction: the vertex equals the next one divided by the one after it.' },
+  pro: { name: 'Product', color: COL.c1, rule: 'Every vertex equals the product of its two neighbors.' },
+  pyt: { name: 'Pythagorean', color: COL.ok, rule: 'In each shaded downward-pointing triangle, the squares of the two top corners add up to the square of the bottom corner.' },
+  cof: { name: 'Cofunction', color: COL.c4, rule: 'Vertices that mirror each other across the vertical axis are cofunctions: f(π/2 − x) equals the partner.' }
+};
+const FAM_ORDER = ['rec', 'quo', 'pro', 'pyt', 'cof'];
+const TYPES = {
+  blank: { name: 'Fill the blank' },
+  click: { name: 'Click the vertex' },
+  tf: { name: 'True or false' },
+  fam: { name: 'Name the family' },
+  build: { name: 'Build an identity' }
+};
+const TYPE_ORDER = ['blank', 'click', 'tf', 'fam', 'build'];
+const TYPE_DESC = {
+  blank: 'pick the missing function',
+  click: 'answer by clicking the hexagon',
+  tf: 'spot the corrupted identities',
+  fam: 'reciprocal, quotient, product…',
+  build: 'click two vertices to complete it'
+};
+const BUILDABLE = new Set(['quo', 'pro', 'pyt']);
+
+// expression trees
+const L = n => ({ t: 'f', n });
+const div = (a, b) => ({ t: 'div', a, b });
+const mul = (a, b) => ({ t: 'mul', a, b });
+const sq = a => ({ t: 'sq', a });
+const add = (a, b) => ({ t: 'add', a, b });
+const co = n => ({ t: 'co', n });
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const IDS = [];
+for (const f of F) IDS.push({ id: 'rec-' + f, fam: 'rec', lhs: L(f), rhs: div(L('1'), L(opp(f))), hi: { k: 'rec', f, g: opp(f) } });
+for (const f of F) for (const d of [1, -1]) {
+  const a = step(f, d), b = step(f, 2 * d);
+  IDS.push({ id: `quo-${f}-${d > 0 ? 'cw' : 'ccw'}`, fam: 'quo', lhs: L(f), rhs: div(L(a), L(b)), hi: { k: 'quo', f, a, b, d } });
+}
+for (const f of F) {
+  const a = step(f, -1), b = step(f, 1);
+  IDS.push({ id: 'pro-' + f, fam: 'pro', lhs: L(f), rhs: mul(L(a), L(b)), hi: { k: 'pro', f, a, b } });
+}
+const TRI = [['sin', 'cos', '1'], ['tan', '1', 'sec'], ['1', 'cot', 'csc']];
+for (const [a, b, c] of TRI) IDS.push({ id: 'pyt-' + c, fam: 'pyt', lhs: add(sq(L(a)), sq(L(b))), rhs: sq(L(c)), hi: { k: 'pyt', a, b, c } });
+for (const f of F) IDS.push({ id: 'cof-' + f, fam: 'cof', lhs: co(f), rhs: L(MIRROR[f]), hi: { k: 'cof', f, g: MIRROR[f] } });
+const ID_BY = Object.fromEntries(IDS.map(i => [i.id, i]));
+
+/* ---------- numeric evaluation (the answer-key checker) ---------- */
+const EPS = 1e-9;
+function fv(n, x) {
+  const s = Math.sin(x), c = Math.cos(x);
+  switch (n) {
+    case '1': return 1;
+    case 'sin': return s;
+    case 'cos': return c;
+    case 'tan': return Math.abs(c) < EPS ? NaN : s / c;
+    case 'cot': return Math.abs(s) < EPS ? NaN : c / s;
+    case 'sec': return Math.abs(c) < EPS ? NaN : 1 / c;
+    case 'csc': return Math.abs(s) < EPS ? NaN : 1 / s;
+  }
+  return NaN;
+}
+function ev(e, x) {
+  switch (e.t) {
+    case 'f': return fv(e.n, x);
+    case 'co': return fv(e.n, Math.PI / 2 - x);
+    case 'div': { const a = ev(e.a, x), b = ev(e.b, x); return (!isFinite(a) || !isFinite(b) || Math.abs(b) < EPS) ? NaN : a / b; }
+    case 'mul': return ev(e.a, x) * ev(e.b, x);
+    case 'sq': { const v = ev(e.a, x); return v * v; }
+    case 'add': return ev(e.a, x) + ev(e.b, x);
+  }
+  return NaN;
+}
+const SAMPLES = [0.37, 0.91, 1.3, 2.2, 2.75, 3.6, 4.4, 5.1, 5.9, -0.6, -2.4];
+function holds(l, r) {
+  let n = 0;
+  for (const x of SAMPLES) {
+    const a = ev(l, x), b = ev(r, x);
+    if (!isFinite(a) || !isFinite(b)) continue;
+    n++;
+    if (Math.abs(a - b) > 1e-7 * (1 + Math.abs(a) + Math.abs(b))) return false;
+  }
+  return n >= 5;
+}
+function leaves(e, out = []) {
+  if (e.t === 'f' || e.t === 'co') out.push(e);
+  else if (e.t === 'sq') leaves(e.a, out);
+  else { leaves(e.a, out); leaves(e.b, out); }
+  return out;
+}
+const allLeaves = c => [...leaves(c.lhs), ...leaves(c.rhs)];
+const idTokens = i => allLeaves(i).map(l => l.n);
+
+/* ---------- rendering math ---------- */
+const nm = n => n === '1' ? '1' : n;
+const optLabel = n => n === '1' ? '1' : `${n} x`;
+const optLabelHTML = n => n === '1' ? '<span class="fn">1</span>' : `<span class="fn">${n}</span>&nbsp;<i>x</i>`;
+const FN = n => n === '1' ? '<span class="one">1</span>' : `<span class="fn">${n}</span><span class="x">x</span>`;
+const FRAC = (a, b, sm) => `<span class="frac${sm ? ' sm' : ''}"><span class="num">${a}</span><span class="den">${b}</span></span>`;
+function blankBox(e, squared) {
+  const st = e.st ? ' ' + e.st : '';
+  if (e.fill) {
+    const inner = e.fill === '1' ? '1' : squared ? `<span class="fn">${e.fill}</span><sup>2</sup><span class="x">x</span>` : FN(e.fill);
+    return `<span class="blank filled${st}">${inner}</span>`;
+  }
+  return `<span class="blank${st}">${e.bl || '?'}</span>${squared ? '<sup>2</sup>' : ''}`;
+}
+function R(e) {
+  switch (e.t) {
+    case 'f': return e.blank ? blankBox(e, false) : FN(e.n);
+    case 'co': {
+      const head = e.blank
+        ? (e.fill ? `<span class="blank filled${e.st ? ' ' + e.st : ''}"><span class="fn">${e.fill}</span></span>` : `<span class="blank">${e.bl || '?'}</span>`)
+        : `<span class="fn">${e.n}</span>`;
+      return `${head}<span class="paren">(</span>${FRAC('π', '2', true)}<span class="op">−</span><span class="x nx">x</span><span class="paren">)</span>`;
+    }
+    case 'div': return FRAC(R(e.a), R(e.b));
+    case 'mul': return `${R(e.a)}<span class="op">·</span>${R(e.b)}`;
+    case 'add': return `${R(e.a)}<span class="op">+</span>${R(e.b)}`;
+    case 'sq': {
+      const a = e.a;
+      if (a.blank) return blankBox(a, true);
+      if (a.n === '1') return FN('1');
+      return `<span class="fn">${a.n}</span><sup>2</sup><span class="x">x</span>`;
+    }
+  }
+  return '';
+}
+const identHTML = c => `<span class="ident">${R(c.lhs)}<span class="eq">=</span>${R(c.rhs)}</span>`;
+
+function caption(hi) {
+  const b = (n, c) => `<b style="color:${c}">${nm(n)}</b>`;
+  switch (hi.k) {
+    case 'rec': return `${b(hi.f, COL.c1)} and ${b(hi.g, COL.c3)} sit opposite each other through the 1, so they multiply to 1.`;
+    case 'quo': return `Start at ${b(hi.f, COL.c1)} and go ${hi.d > 0 ? 'clockwise' : 'counterclockwise'}: the next vertex, ${b(hi.a, COL.c2)}, is the numerator, and the one after it, ${b(hi.b, COL.c4)}, is the denominator.`;
+    case 'pro': return `${b(hi.f, COL.c1)} sits between ${b(hi.a, COL.c2)} and ${b(hi.b, COL.c2)}. Multiply the two neighbors to get it.`;
+    case 'pyt': return `Shaded triangle: top corners ${b(hi.a, COL.ok)} and ${b(hi.b, COL.ok)}, bottom corner ${b(hi.c, COL.c1)}. Square the tops and add them to get the bottom squared.`;
+    case 'cof': return `${b(hi.f, COL.c1)} and ${b(hi.g, COL.c4)} mirror each other across the vertical axis, so ${nm(hi.f)}(π/2 − x) = ${nm(hi.g)} x.`;
+  }
+  return '';
+}
+function fmt(v) {
+  if (!isFinite(v) || Math.abs(v) > 1e6) return 'undef';
+  const r = Math.abs(v) < 5e-10 ? 0 : v;
+  return r.toFixed(3);
+}
+
+/* ---------- storage ---------- */
+const KEY = 'magic-hexagon.v1';
+const DEF = {
+  fams: ['rec', 'quo', 'pro', 'pyt'], types: ['blank', 'click', 'tf', 'fam', 'build'], weak: false,
+  hex: { practice: 'labels', test: 'blank', sprint: 'blank' }, testLen: 20, stats: {}, sprintBest: 0, tests: []
+};
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && typeof s === 'object') return Object.assign(clone(DEF), s, { hex: Object.assign({}, DEF.hex, s.hex || {}) });
+  } catch (e) { /* storage unavailable */ }
+  return clone(DEF);
+}
+let ST = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* ignore */ } }
+function record(q, ok) {
+  const s = ST.stats[q.src.id] || (ST.stats[q.src.id] = { a: 0, c: 0 });
+  s.a++; if (ok) s.c++;
+  save();
+}
+function mastery(id) {
+  const s = ST.stats[id];
+  if (!s || !s.a) return '<span class="mpill">new</span>';
+  const r = s.c / s.a;
+  const cls = r >= 0.9 && s.a >= 3 ? 'good' : r >= 0.6 ? 'mid' : 'low';
+  return `<span class="mpill ${cls}" title="correct / attempts">${s.c}/${s.a}</span>`;
+}
+
+/* ---------- random ---------- */
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function weakPick(pool) {
+  const w = pool.map(i => { const s = ST.stats[i.id] || { a: 0, c: 0 }; return 1 + 3 * (1 - (s.c + 1) / (s.a + 2)); });
+  let r = Math.random() * w.reduce((x, y) => x + y, 0);
+  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+
+/* =========================================================
+   QUESTION GENERATORS — every key is decided by holds(), not by hand
+   ========================================================= */
+function makeBlank(src, input) {
+  const n0 = allLeaves(src).length;
+  for (const i of shuffle([...Array(n0).keys()])) {
+    const c = { lhs: clone(src.lhs), rhs: clone(src.rhs) };
+    const leaf = allLeaves(c)[i];
+    const cands = leaf.t === 'co' ? F : TOK;
+    const orig = leaf.n;
+    const valid = cands.filter(n => { leaf.n = n; return holds(c.lhs, c.rhs); });
+    leaf.n = orig;
+    if (valid.length !== 1) continue;
+    leaf.blank = true;
+    return { type: input, src, expr: c, answer: valid[0], options: cands.slice() };
+  }
+  return null;
+}
+function corrupt(c, src) {
+  const r = Math.random();
+  if (c.rhs.t === 'div' && r < 0.3) { const t = c.rhs.a; c.rhs.a = c.rhs.b; c.rhs.b = t; return; }
+  if (src.fam === 'pyt' && r < 0.55) { const t = pick(leaves(c.lhs)), bot = leaves(c.rhs)[0]; const n = t.n; t.n = bot.n; bot.n = n; return; }
+  if (src.fam === 'rec' && r < 0.65) { c.rhs.b.n = pick([MIRROR[src.hi.f], step(src.hi.f, 1), step(src.hi.f, -1)]); return; }
+  const leaf = pick(allLeaves(c));
+  const cands = (leaf.t === 'co' ? F : TOK).filter(n => n !== leaf.n && !(leaf === c.lhs && n === '1'));
+  leaf.n = pick(cands);
+}
+function makeTF(src) {
+  let c = { lhs: clone(src.lhs), rhs: clone(src.rhs) };
+  if (Math.random() < 0.5) {
+    for (let t = 0; t < 40; t++) {
+      const d = { lhs: clone(src.lhs), rhs: clone(src.rhs) };
+      corrupt(d, src);
+      if (!holds(d.lhs, d.rhs)) { c = d; break; }
+    }
+  }
+  return { type: 'tf', src, expr: c, answer: holds(c.lhs, c.rhs) ? 'T' : 'F' };
+}
+function makeFam(src, cfg) {
+  return { type: 'fam', src, expr: { lhs: clone(src.lhs), rhs: clone(src.rhs) }, answer: src.fam, options: FAM_ORDER.filter(k => cfg.fams.includes(k) || k === src.fam) };
+}
+function makeBuild(src) {
+  const c = { lhs: clone(src.lhs), rhs: clone(src.rhs) };
+  const slots = src.fam === 'pyt' ? leaves(c.lhs) : leaves(c.rhs);
+  const target = src.fam === 'pyt' ? leaves(c.rhs)[0].n : c.lhs.n;
+  const ordered = src.fam === 'quo';
+  const valid = [], seen = new Set();
+  for (const a of TOK) for (const b of TOK) {
+    if (a === target || b === target || a === b) continue;
+    slots[0].n = a; slots[1].n = b;
+    if (holds(c.lhs, c.rhs)) {
+      const key = ordered ? a + '/' + b : [a, b].sort().join('&');
+      if (!seen.has(key)) { seen.add(key); valid.push([a, b]); }
+    }
+  }
+  slots.forEach((s, i) => { s.n = '?'; s.blank = true; s.bl = ['①', '②'][i]; });
+  return { type: 'build', src, expr: c, target, ordered, valid };
+}
+function makeQ(type, src, cfg) {
+  switch (type) {
+    case 'blank': return makeBlank(src, 'blank');
+    case 'click': return makeBlank(src, 'click');
+    case 'tf': return makeTF(src);
+    case 'fam': return makeFam(src, cfg);
+    case 'build': return BUILDABLE.has(src.fam) ? makeBuild(src) : null;
+  }
+  return null;
+}
+function genQuestion(cfg, forced = null, avoidId = null) {
+  const pool = IDS.filter(i => cfg.fams.includes(i.fam));
+  for (let t = 0; t < 80; t++) {
+    const type = pick(cfg.types);
+    if (type === 'fam' && cfg.fams.length < 2) continue;
+    let p = forced ? [forced] : pool;
+    if (type === 'build') p = p.filter(i => BUILDABLE.has(i.fam));
+    if (!p.length) continue;
+    const src = forced || (cfg.weak ? weakPick(p) : pick(p));
+    if (!forced && src.id === avoidId && p.length > 1) continue;
+    const q = makeQ(type, src, cfg);
+    if (q) return q;
+  }
+  return makeBlank(forced || pick(pool.length ? pool : IDS), 'blank');
+}
+function grade(q, val) {
+  if (q.type === 'build') { const [a, b] = val; return q.valid.some(([p, r]) => (p === a && r === b) || (!q.ordered && p === b && r === a)); }
+  return val === q.answer;
+}
+function filledIdent(q, vals) {
+  const e = clone(q.expr);
+  allLeaves(e).filter(l => l.blank).forEach((l, i) => { l.n = vals[i]; delete l.blank; delete l.bl; });
+  return e;
+}
+function promptOf(q) {
+  switch (q.type) {
+    case 'blank': return 'Which function fills the blank?';
+    case 'click': return 'Which vertex fills the blank? Click it on the hexagon.';
+    case 'tf': return 'True or false? <span class="muted small">(“True” means it holds for every x where both sides are defined.)</span>';
+    case 'fam': return 'Which family does this identity belong to?';
+    case 'build': {
+      const t = q.target;
+      if (q.src.fam === 'quo') return `Build a quotient identity for <b>${nm(t)} x</b>.`;
+      if (q.src.fam === 'pro') return `Build the product identity for <b>${nm(t)} x</b>.`;
+      return `Build the Pythagorean identity whose right side is <b>${t === '1' ? '1' : t + '²x'}</b>.`;
+    }
+  }
+  return '';
+}
+function answersHTML(q) {
+  const kb = (k, lbl, v) => `<button class="choice opt" data-v="${v}"><kbd>${k}</kbd><span>${lbl}</span></button>`;
+  switch (q.type) {
+    case 'blank': return `<div class="opts">${q.options.map((n, i) => kb(i + 1, optLabelHTML(n), n)).join('')}</div>`;
+    case 'click': return `<p class="hint-in">Answer on the hexagon: click the vertex (or the 1 in the center).</p>`;
+    case 'tf': return `<div class="opts two">${kb('T', 'True', 'T')}${kb('F', 'False', 'F')}</div>`;
+    case 'fam': return `<div class="opts">${q.options.map((k, i) => kb(i + 1, `<span class="famdot" style="background:${FAM[k].color}"></span>${FAM[k].name}`, k)).join('')}</div>`;
+    case 'build': return `<p class="hint-in">Click two vertices on the hexagon${q.ordered ? ': numerator first, then denominator' : ' in any order'}. Click a picked vertex again to unpick it.</p><button class="btn ghost small" data-undo>Undo last pick</button>`;
+  }
+  return '';
+}
+function answerText(q, val) {
+  switch (q.type) {
+    case 'blank': case 'click': return optLabel(val);
+    case 'tf': return val === 'T' ? 'True' : 'False';
+    case 'fam': return FAM[val].name;
+    case 'build': return val.map(nm).join(q.ordered ? ' / ' : ' and ');
+  }
+  return '';
+}
+function correctText(q) {
+  if (q.type === 'build') return q.valid.map(p => p.map(nm).join(q.ordered ? ' / ' : ' and ')).join(', or ');
+  return answerText(q, q.answer);
+}
+function explain(q) {
+  const src = q.src, f = FAM[src.fam];
+  let h = '';
+  if (q.type === 'blank' || q.type === 'click') h += `<p>The identity: ${identHTML(src)}</p>`;
+  else if (q.type === 'tf') h += q.answer === 'T' ? `<p><b>True.</b> This is a ${f.name.toLowerCase()} identity.</p>` : `<p><b>False.</b> The real identity is ${identHTML(src)}</p>`;
+  else if (q.type === 'fam') h += `<p>This is a <b>${f.name.toLowerCase()}</b> identity.</p>`;
+  else if (q.type === 'build') {
+    h += `<p>${q.valid.length > 1 ? 'Every vertex pair that works:' : 'The only pair that works:'}</p><div class="vlist">${q.valid.map(p => identHTML(filledIdent(q, p))).join('')}</div>`;
+    if (q.valid.some(p => p[0] === '1')) h += `<p class="muted small">The form with 1 on top is the reciprocal identity written as a quotient. It's valid, so it counts.</p>`;
+  }
+  h += `<p><span class="famtag" style="--fc:${f.color}">${f.name}</span>${f.rule}</p><p class="muted small">${caption(src.hi)}</p>`;
+  return h;
+}
+
+/* =========================================================
+   HEXAGON (SVG)
+   ========================================================= */
+const NS = 'http://www.w3.org/2000/svg';
+const CX = 200, CY = 200, RAD = 148;
+const ANG = { sin: -120, cos: -60, cot: 0, csc: 60, sec: 120, tan: 180 };
+const P = { '1': [CX, CY] };
+for (const f of F) { const a = ANG[f] * Math.PI / 180; P[f] = [+(CX + RAD * Math.cos(a)).toFixed(2), +(CY + RAD * Math.sin(a)).toFixed(2)]; }
+const PYT_TRI = { '1': 'sin|cos', sec: 'sec|tan', csc: 'cot|csc' };
+function sv(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+let HEXN = 0;
+class Hex {
+  constructor(svg, onPick) {
+    this.svg = svg; this.uid = 'hx' + (++HEXN); this.onPick = onPick || null; this.nodes = {}; this.tri = {};
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', '0 0 400 400');
+    svg.classList.add('hx');
+    const defs = sv('defs', {}, svg);
+    for (const [k, c] of Object.entries(COL)) {
+      const m = sv('marker', { id: `${this.uid}-${k}`, viewBox: '0 0 10 10', refX: '7', refY: '5', markerWidth: '5.5', markerHeight: '5.5', orient: 'auto-start-reverse' }, defs);
+      sv('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, m);
+    }
+    const gT = sv('g', {}, svg);
+    const downs = Object.values(PYT_TRI);
+    for (let i = 0; i < 6; i++) {
+      const f = F[i], g = F[(i + 1) % 6], key = f + '|' + g;
+      this.tri[key] = sv('polygon', { points: [P[f], P[g], P['1']].map(p => p.join(',')).join(' '), class: 'tri' + (downs.includes(key) ? ' down' : '') }, gT);
+    }
+    sv('polygon', { points: F.map(f => P[f].join(',')).join(' '), class: 'edge' }, svg);
+    for (const f of F) sv('line', { x1: CX, y1: CY, x2: P[f][0], y2: P[f][1], class: 'spoke' }, svg);
+    this.gH = sv('g', {}, svg);
+    const gN = sv('g', {}, svg);
+    for (const k of [...F, '1']) {
+      const [x, y] = P[k];
+      const g = sv('g', { class: 'node' + (k === '1' ? ' one' : ''), transform: `translate(${x},${y})`, tabindex: '-1', role: 'button', 'aria-label': k === '1' ? 'center, 1' : k }, gN);
+      sv('circle', { r: k === '1' ? 26 : 30 }, g);
+      sv('text', { class: 'lbl' }, g).textContent = k;
+      sv('text', { class: 'qm' }, g).textContent = '?';
+      const v = sv('text', { class: 'val', y: (k === 'sin' || k === 'cos') ? -45 : 47 }, g);
+      const bd = sv('text', { class: 'badge', x: 25, y: -25 }, g);
+      this.nodes[k] = { g, v, bd };
+      const fire = () => { if (this.onPick && this.svg.classList.contains('interactive')) this.onPick(k); };
+      g.addEventListener('click', fire);
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fire(); } });
+    }
+  }
+  setLabels(on) { this.svg.classList.toggle('nolabels', !on); }
+  setInteractive(on) { this.svg.classList.toggle('interactive', on); for (const k in this.nodes) this.nodes[k].g.setAttribute('tabindex', on ? '0' : '-1'); }
+  setValues(x) {
+    this.svg.classList.toggle('vals', x != null);
+    if (x == null) return;
+    for (const f of F) this.nodes[f].v.textContent = fmt(fv(f, x));
+  }
+  clear() {
+    this.gH.innerHTML = '';
+    for (const k in this.tri) this.tri[k].classList.remove('hl');
+    for (const k in this.nodes) { this.nodes[k].g.setAttribute('class', 'node' + (k === '1' ? ' one' : '')); this.nodes[k].bd.textContent = ''; }
+  }
+  mark(k, cls) { this.nodes[k].g.classList.add(cls); }
+  unmark(k, cls) { this.nodes[k].g.classList.remove(cls); }
+  badge(k, t) { this.nodes[k].bd.textContent = t; }
+  arrow(a, b, col, opt = {}) {
+    const [x1, y1] = P[a], [x2, y2] = P[b];
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+    const r0 = a === '1' ? 29 : 34, r1 = b === '1' ? 33 : 38;
+    const ln = sv('line', { x1: x1 + ux * r0, y1: y1 + uy * r0, x2: x2 - ux * r1, y2: y2 - uy * r1, class: 'hlline', stroke: COL[col], 'marker-end': `url(#${this.uid}-${col})` }, this.gH);
+    if (opt.both) ln.setAttribute('marker-start', `url(#${this.uid}-${col})`);
+    if (opt.dash) ln.setAttribute('stroke-dasharray', '7 6');
+  }
+  highlight(hi) {
+    this.clear();
+    if (!hi) return;
+    switch (hi.k) {
+      case 'rec': this.arrow(hi.f, hi.g, 'c3'); this.mark(hi.f, 'tgt'); this.mark(hi.g, 'partner'); this.mark('1', 'ctr'); break;
+      case 'quo': this.arrow(hi.f, hi.a, 'c2'); this.arrow(hi.a, hi.b, 'c4'); this.mark(hi.f, 'tgt'); this.mark(hi.a, 'num'); this.mark(hi.b, 'den'); break;
+      case 'pro': this.arrow(hi.f, hi.a, 'c2'); this.arrow(hi.f, hi.b, 'c2'); this.mark(hi.f, 'tgt'); this.mark(hi.a, 'fac'); this.mark(hi.b, 'fac'); break;
+      case 'pyt': this.tri[PYT_TRI[hi.c]].classList.add('hl'); this.arrow(hi.a, hi.c, 'ok'); this.arrow(hi.b, hi.c, 'ok'); this.mark(hi.a, 'top'); this.mark(hi.b, 'top'); this.mark(hi.c, 'bot'); break;
+      case 'cof': this.arrow(hi.f, hi.g, 'c4', { dash: true, both: true }); this.mark(hi.f, 'tgt'); this.mark(hi.g, 'mir'); break;
+    }
+  }
+}
+
+/* =========================================================
+   QUESTION UI (shared by practice, test, sprint)
+   ========================================================= */
+function mountQuestion(q, el, hex, labels, onAnswer) {
+  let answered = false;
+  const picks = [];
+  const expr = clone(q.expr);
+  el.innerHTML = `<div class="qbox">
+      <div class="qmeta muted">${TYPES[q.type].name}</div>
+      <div class="question">${promptOf(q)}</div>
+      <div class="ident-wrap" data-expr>${identHTML(expr)}</div>
+      <div data-ans>${answersHTML(q)}</div>
+      <div class="feedback" data-fb></div>
+      <div class="solution hidden" data-sol></div>
+      <div class="btnrow" data-nx></div>
+    </div>`;
+  const box = el.firstElementChild;
+  const $e = s => box.querySelector(s);
+  hex.clear(); hex.setValues(null); hex.setLabels(labels);
+  hex.setInteractive(q.type === 'click' || q.type === 'build');
+  const blanks = () => allLeaves(expr).filter(l => l.blank);
+  const redraw = () => { $e('[data-expr]').innerHTML = identHTML(expr); };
+  function submit(val) {
+    if (answered) return;
+    answered = true;
+    hex.setInteractive(false);
+    box.querySelectorAll('[data-v],[data-undo]').forEach(b => { b.disabled = true; if (b.dataset.v === val) b.classList.add('sel'); });
+    onAnswer(val, grade(q, val));
+  }
+  function syncBuild() {
+    blanks().forEach((l, i) => { l.fill = picks[i] || null; });
+    redraw();
+    for (const k in hex.nodes) { hex.unmark(k, 'pick'); hex.badge(k, ''); }
+    picks.forEach((k, i) => { hex.mark(k, 'pick'); hex.badge(k, String(i + 1)); });
+  }
+  hex.onPick = k => {
+    if (answered) return;
+    if (q.type === 'click') { hex.mark(k, 'pick'); submit(k); return; }
+    if (q.type === 'build') {
+      const i = picks.indexOf(k);
+      if (i >= 0) picks.splice(i, 1); else picks.push(k);
+      syncBuild();
+      if (picks.length === 2) submit(picks.slice());
+    }
+  };
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-v]');
+    if (b && !b.disabled) { submit(b.dataset.v); return; }
+    if (e.target.closest('[data-undo]') && !answered) { picks.pop(); syncBuild(); }
+  });
+  return {
+    q,
+    get answered() { return answered; },
+    reveal(val, ok) {
+      const fb = $e('[data-fb]');
+      fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
+      fb.innerHTML = ok ? pick(['Correct.', 'Right.', 'Exactly.']) : `Not quite. You answered <b>${answerText(q, val)}</b>; the answer is <b>${correctText(q)}</b>.`;
+      box.querySelectorAll('[data-v]').forEach(b => {
+        if (b.dataset.v === String(q.answer)) b.classList.add('right');
+        else if (b.dataset.v === val) b.classList.add('wrong');
+      });
+      if (q.type === 'blank' || q.type === 'click') { const bl = blanks()[0]; bl.fill = q.answer; bl.st = 'ok'; redraw(); }
+      if (q.type === 'build') { blanks().forEach((l, i) => { l.fill = val[i]; l.st = ok ? 'ok' : 'bad'; }); redraw(); }
+      hex.setLabels(true);
+      hex.highlight(q.src.hi);
+      if (q.type === 'click') { hex.mark(q.answer, 'ok'); if (!ok) hex.mark(val, 'bad'); }
+      if (q.type === 'build') val.forEach(k => hex.mark(k, ok ? 'ok' : 'bad'));
+      const sol = $e('[data-sol]');
+      sol.innerHTML = explain(q);
+      sol.classList.remove('hidden');
+    },
+    flash(ok) { box.classList.add(ok ? 'flash-ok' : 'flash-bad'); },
+    setNext(label, fn) {
+      $e('[data-nx]').innerHTML = `<button class="btn" data-next>${label}<kbd>Enter</kbd></button>`;
+      const b = $e('[data-next]');
+      b.onclick = fn;
+      b.focus({ preventScroll: true });
+    },
+    key(e) {
+      if (answered) return false;
+      const k = e.key.toLowerCase();
+      if (q.type === 'tf') {
+        if (k === 't' || k === '1') { submit('T'); return true; }
+        if (k === 'f' || k === '2') { submit('F'); return true; }
+      }
+      if (q.type === 'blank' || q.type === 'fam') {
+        const d = parseInt(k, 10);
+        if (d >= 1 && d <= q.options.length) { submit(q.options[d - 1]); return true; }
+      }
+      if (q.type === 'build' && k === 'backspace') { picks.pop(); syncBuild(); return true; }
+      return false;
+    }
+  };
+}
+
+/* ---------- settings panel ---------- */
+function settingsHTML(mode) {
+  const famBox = k => `<label class="check"><input type="checkbox" data-fam="${k}" ${ST.fams.includes(k) ? 'checked' : ''}/><span class="famdot" style="background:${FAM[k].color}"></span>${FAM[k].name}${k === 'cof' ? ' <span class="small">(bonus, not in the 27)</span>' : ''}</label>`;
+  const typeBox = k => `<label class="check"><input type="checkbox" data-type="${k}" ${ST.types.includes(k) ? 'checked' : ''}/>${TYPES[k].name} <span class="small">· ${TYPE_DESC[k]}</span></label>`;
+  const hx = ST.hex[mode];
+  return `<summary>Question settings <span class="muted small" data-sum></span></summary>
+    <div class="setgrid">
+      <div><div class="setlabel">Families</div>${FAM_ORDER.map(famBox).join('')}</div>
+      <div><div class="setlabel">Question types</div>${TYPE_ORDER.map(typeBox).join('')}</div>
+      <div><div class="setlabel">Hexagon during questions</div>
+        <label class="check"><input type="radio" name="hex-${mode}" value="labels" ${hx === 'labels' ? 'checked' : ''}/>Labeled (a visual aid)</label>
+        <label class="check"><input type="radio" name="hex-${mode}" value="blank" ${hx === 'blank' ? 'checked' : ''}/>Blank (you recall the positions)</label>
+        ${mode === 'practice' ? `<div class="setlabel" style="margin-top:12px">Focus</div><label class="check"><input type="checkbox" data-weak ${ST.weak ? 'checked' : ''}/>Favor identities you miss most</label>` : ''}
+      </div>
+    </div>`;
+}
+function bindSettings(d, mode, onChange) {
+  d.innerHTML = settingsHTML(mode);
+  const sum = () => { d.querySelector('[data-sum]').textContent = `· ${ST.fams.length} ${ST.fams.length === 1 ? 'family' : 'families'}, ${ST.types.length} question ${ST.types.length === 1 ? 'type' : 'types'}`; };
+  sum();
+  d.onchange = e => {
+    const t = e.target;
+    if (t.dataset.fam) {
+      const set = new Set(ST.fams); t.checked ? set.add(t.dataset.fam) : set.delete(t.dataset.fam);
+      if (!set.size) { t.checked = true; return; }
+      ST.fams = FAM_ORDER.filter(k => set.has(k));
+    } else if (t.dataset.type) {
+      const set = new Set(ST.types); t.checked ? set.add(t.dataset.type) : set.delete(t.dataset.type);
+      if (!set.size) { t.checked = true; return; }
+      ST.types = TYPE_ORDER.filter(k => set.has(k));
+    } else if (t.name === 'hex-' + mode) ST.hex[mode] = t.value;
+    else if (t.hasAttribute('data-weak')) ST.weak = t.checked;
+    save(); sum();
+    if (onChange) onChange();
+  };
+}
+const cfgOf = mode => ({ fams: ST.fams.slice(), types: ST.types.slice(), weak: mode === 'practice' && ST.weak });
+
+/* ---------- results & review ---------- */
+function breakdown(res, keyf, names, order) {
+  const m = {};
+  res.forEach(r => { const k = keyf(r); (m[k] || (m[k] = { n: 0, c: 0 })); m[k].n++; if (r.ok) m[k].c++; });
+  return order.filter(k => m[k]).map(k => {
+    const v = m[k], p = v.c / v.n;
+    return `<tr><td>${names(k)}</td><td>${v.c}/${v.n}</td><td><div class="bar thin ${p >= 0.9 ? 'good' : p >= 0.6 ? 'mid' : 'low'}"><span style="width:${100 * p}%"></span></div></td></tr>`;
+  }).join('');
+}
+function reviewItem(r, i) {
+  const q = r.q, e = clone(q.expr);
+  const bl = allLeaves(e).filter(l => l.blank);
+  if (q.type === 'blank' || q.type === 'click') { bl[0].fill = r.val; bl[0].st = r.ok ? 'ok' : 'bad'; }
+  if (q.type === 'build') bl.forEach((l, j) => { l.fill = r.val[j]; l.st = r.ok ? 'ok' : 'bad'; });
+  return `<details class="rev ${r.ok ? 'ok' : 'bad'}" ${r.ok ? '' : 'open'} data-ri="${i}">
+    <summary>${i + 1}. ${TYPES[q.type].name} · ${r.ok ? 'correct' : 'missed'}</summary>
+    <div class="question">${promptOf(q)}</div>
+    <div class="ident-wrap" style="margin-bottom:8px">${identHTML(e)}</div>
+    <p class="small">Your answer: <b>${answerText(q, r.val)}</b>${r.ok ? '' : ` · Correct: <b>${correctText(q)}</b>`}</p>
+    <div class="revgrid"><div class="solution">${explain(q)}</div><svg class="minihex" aria-label="hexagon path"></svg></div>
+  </details>`;
+}
+function resultsHTML(res, title, big, sub) {
+  return `<div class="result">
+      <p class="eyebrow">${title}</p>
+      <div class="big-score">${big}</div>
+      <p class="muted">${sub}</p>
+      <div class="bdwrap">
+        <table class="breakdown"><tr><th colspan="3">By family</th></tr>${breakdown(res, r => r.q.src.fam, k => FAM[k].name, FAM_ORDER)}</table>
+        <table class="breakdown"><tr><th colspan="3">By question type</th></tr>${breakdown(res, r => r.q.type, k => TYPES[k].name, TYPE_ORDER)}</table>
+      </div>
+      <div class="btnrow center" data-actions></div>
+    </div>
+    <div class="resultwrap"><h2>Review</h2><div class="review">${res.length ? res.map(reviewItem).join('') : '<p class="muted">No answers recorded.</p>'}</div></div>`;
+}
+function wireReview(root, res) {
+  root.querySelectorAll('details.rev').forEach(d => {
+    const build = () => {
+      if (d.dataset.built) return;
+      d.dataset.built = '1';
+      const h = new Hex(d.querySelector('svg.minihex'));
+      h.highlight(res[+d.dataset.ri].q.src.hi);
+    };
+    if (d.open) build();
+    d.addEventListener('toggle', () => { if (d.open) build(); });
+  });
+}
+
+/* =========================================================
+   VIEWS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let CUR = 'explore';
+
+/* ---------- Explore ---------- */
+const EX = { fam: 'all', v: null, sel: null, tour: null };
+const hxE = new Hex($('#hx-explore'), k => { EX.v = EX.v === k ? null : k; stopTour(); renderExplore(); });
+hxE.setInteractive(true);
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function radLabel(deg) {
+  if (deg % 15 !== 0) return (deg * Math.PI / 180).toFixed(3);
+  if (deg === 0) return '0';
+  const g = gcd(deg, 180), n = deg / g, d = 180 / g;
+  return d === 1 ? (n === 1 ? 'π' : n + 'π') : (n === 1 ? '' : n) + 'π/' + d;
+}
+function exDeg() { return +$('#ex-theta').value; }
+function exList() { return IDS.filter(i => (EX.fam === 'all' || i.fam === EX.fam) && (!EX.v || idTokens(i).includes(EX.v))); }
+function renderExplore() {
+  const counts = k => IDS.filter(i => i.fam === k).length;
+  $('#ex-fams').innerHTML = `<button class="chip ${EX.fam === 'all' ? 'on' : ''}" data-f="all">All</button>` +
+    FAM_ORDER.map(k => `<button class="chip ${EX.fam === k ? 'on' : ''}" data-f="${k}" style="--fc:${FAM[k].color}"><span class="famdot" style="background:${FAM[k].color}"></span>${FAM[k].name} · ${counts(k)}${k === 'cof' ? ' (bonus)' : ''}</button>`).join('');
+  $('#ex-rule').innerHTML = EX.fam === 'all'
+    ? `<p><b>4 rules → 27 identities:</b> 6 reciprocal + 12 quotient + 6 product + 3 Pythagorean. The 6 cofunctions are a bonus from the hexagon's mirror symmetry and don't count toward the 27.</p>`
+    : `<p><span class="famtag" style="--fc:${FAM[EX.fam].color}">${FAM[EX.fam].name}</span>${FAM[EX.fam].rule}</p>`;
+  $('#ex-filter').innerHTML = EX.v
+    ? `Showing identities that use <b style="color:var(--c1)">${nm(EX.v)}</b>. <button class="linkbtn" id="ex-unv">Show all</button>`
+    : 'Click a vertex on the hexagon to filter by function.';
+  const list = exList();
+  let html = '', lastFam = null;
+  for (const i of list) {
+    if (EX.fam === 'all' && i.fam !== lastFam) { html += `<div class="grouphead" style="color:${FAM[i.fam].color}">${FAM[i.fam].name}${i.fam === 'cof' ? ' · bonus' : ''}</div>`; lastFam = i.fam; }
+    html += `<button class="irow ${EX.sel === i.id ? 'sel' : ''}" data-id="${i.id}">${identHTML(i)}${mastery(i.id)}</button>`;
+  }
+  $('#ex-list').innerHTML = html || '<p class="muted small">No identities match.</p>';
+  const selEl = $('#ex-list .irow.sel');
+  if (selEl) {
+    const Lst = $('#ex-list');
+    if (selEl.offsetTop < Lst.scrollTop || selEl.offsetTop + selEl.offsetHeight > Lst.scrollTop + Lst.clientHeight) Lst.scrollTop = selEl.offsetTop - Lst.clientHeight / 2;
+  }
+  const sel = EX.sel ? ID_BY[EX.sel] : null;
+  hxE.highlight(sel ? sel.hi : null);
+  if (!sel && EX.v) hxE.mark(EX.v, 'flt');
+  hxE.setLabels($('#ex-labels').checked);
+  renderExploreValues();
+  $('#ex-caption').innerHTML = sel ? caption(sel.hi) : '<span class="muted">Pick an identity to see its path on the hexagon.</span>';
+}
+function renderExploreValues() {
+  const deg = exDeg(), x = deg * Math.PI / 180;
+  $('#ex-theta-v').textContent = deg + '°';
+  hxE.setValues($('#ex-vals').checked ? x : null);
+  const sel = EX.sel ? ID_BY[EX.sel] : null;
+  const head = `<div class="small muted">Numeric check at x = ${deg}° = ${radLabel(deg)}${deg % 15 === 0 ? '' : ' rad'}</div>`;
+  if (!sel) { $('#ex-check').innerHTML = head + '<div class="muted">Select an identity to check it at this x.</div>'; return; }
+  const l = ev(sel.lhs, x), r = ev(sel.rhs, x);
+  let body;
+  if (isFinite(l) && isFinite(r)) {
+    const same = Math.abs(l - r) <= 1e-9 * (1 + Math.abs(l) + Math.abs(r));
+    body = `<div class="checkline">left side = ${fmt(l)} &nbsp;·&nbsp; right side = ${fmt(r)} &nbsp;<b class="${same ? 'okc' : 'warnc'}">${same ? '✓ equal' : '✗'}</b></div>`;
+  } else {
+    body = `<div class="warnc">Undefined at x = ${deg}°: ${!isFinite(l) && !isFinite(r) ? 'both sides divide' : (isFinite(l) ? 'the right side divides' : 'the left side divides')} by zero here. The identity only holds where both sides are defined.</div>`;
+  }
+  $('#ex-check').innerHTML = head + `<div>${identHTML(sel)}</div>` + body;
+}
+function stopTour() { if (EX.tour) { clearInterval(EX.tour); EX.tour = null; $('#ex-tour').textContent = '▶ Tour the list'; } }
+function startTour() {
+  const list = exList();
+  if (!list.length) return;
+  let i = Math.max(0, list.findIndex(x => x.id === EX.sel));
+  EX.sel = list[i].id; renderExplore();
+  EX.tour = setInterval(() => { const l = exList(); if (!l.length) return stopTour(); i = (i + 1) % l.length; EX.sel = l[i].id; renderExplore(); }, 2300);
+  $('#ex-tour').textContent = '■ Stop tour';
+}
+$('#ex-fams').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; EX.fam = b.dataset.f; if (EX.sel && !exList().some(i => i.id === EX.sel)) EX.sel = null; stopTour(); renderExplore(); });
+$('#ex-list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; stopTour(); EX.sel = EX.sel === b.dataset.id ? null : b.dataset.id; renderExplore(); });
+$('#ex-filter').addEventListener('click', e => { if (e.target.id === 'ex-unv') { EX.v = null; renderExplore(); } });
+$('#ex-theta').addEventListener('input', () => {
+  if ($('#ex-snap').checked) $('#ex-theta').value = Math.round(exDeg() / 15) * 15;
+  renderExploreValues();
+});
+$('#ex-snap').addEventListener('change', () => { $('#ex-theta').step = $('#ex-snap').checked ? 15 : 1; if ($('#ex-snap').checked) $('#ex-theta').value = Math.round(exDeg() / 15) * 15; renderExploreValues(); });
+$('#ex-vals').addEventListener('change', renderExploreValues);
+$('#ex-labels').addEventListener('change', () => hxE.setLabels($('#ex-labels').checked));
+$('#ex-tour').addEventListener('click', () => EX.tour ? stopTour() : startTour());
+$('#ex-clear').addEventListener('click', () => { stopTour(); EX.sel = null; EX.v = null; EX.fam = 'all'; renderExplore(); });
+$('#ex-theta').step = 15;
+
+/* ---------- Practice ---------- */
+const hxP = new Hex($('#hx-practice'));
+const PR = { q: null, ctrl: null, n: 0, c: 0, streak: 0, best: 0 };
+function prStats() {
+  $('#pr-stats').innerHTML = `<span class="pill started">Streak ${PR.streak}</span><span class="pill">Best ${PR.best}</span><span class="pill">${PR.c}/${PR.n} this session</span>`;
+}
+function prNext() {
+  const q = PR.q = genQuestion(cfgOf('practice'), null, PR.q && PR.q.src.id);
+  $('#pr-caption').innerHTML = ST.hex.practice === 'labels' ? '' : '<span class="muted">Blank hexagon: recall which function sits where.</span>';
+  $('#pr-grid').classList.toggle('hexfirst', q.type === 'click' || q.type === 'build');
+  PR.ctrl = mountQuestion(q, $('#pr-q'), hxP, ST.hex.practice === 'labels', (val, ok) => {
+    PR.n++;
+    if (ok) { PR.c++; PR.streak++; PR.best = Math.max(PR.best, PR.streak); } else PR.streak = 0;
+    record(q, ok);
+    PR.ctrl.reveal(val, ok);
+    $('#pr-caption').innerHTML = caption(q.src.hi);
+    prStats();
+    PR.ctrl.setNext('Next question', prNext);
+  });
+  prStats();
+}
+
+/* ---------- Test ---------- */
+let TS = null;
+function tsHome() {
+  TS = null;
+  const hist = ST.tests.length
+    ? `<div class="history small muted">Recent: ${ST.tests.slice(0, 6).map(t => `<span class="pill">${t.kind === 'gauntlet' ? 'Gauntlet' : t.kind === 'retry' ? 'Retry' : 'Test'} ${t.c}/${t.n}</span>`).join('')}</div>` : '';
+  $('#ts-root').innerHTML = `<div class="modehead"><div><h2>Generated test</h2><p class="muted">No feedback until the end, then a full scored review. Every test is freshly generated.</p></div></div>
+    <details class="settings" id="ts-settings" open></details>
+    <div class="card startcard">
+      <h3>Standard test</h3>
+      <div class="row"><label class="muted" for="ts-len">Questions</label>
+        <select id="ts-len">${[10, 20, 30, 50].map(n => `<option ${ST.testLen === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <button class="btn" id="ts-go">Start test</button></div>
+      <h3 style="margin-top:18px">The 27-identity gauntlet</h3>
+      <p class="muted small" style="margin:4px 0 0">Every hexagon identity exactly once, in random order, each with a random question type from your settings. Ignores the family checkboxes, except that it adds the 6 cofunctions when Cofunction is checked.</p>
+      <div class="row"><button class="btn ghost" id="ts-gauntlet">Start the gauntlet</button></div>
+      ${hist}
+    </div>`;
+  bindSettings($('#ts-settings'), 'test');
+  $('#ts-len').onchange = e => { ST.testLen = +e.target.value; save(); };
+  $('#ts-go').onclick = () => tsStart('test');
+  $('#ts-gauntlet').onclick = () => tsStart('gauntlet');
+}
+function tsStart(kind, srcs) {
+  const cfg = cfgOf('test');
+  let qs = [];
+  if (kind === 'gauntlet') {
+    const fams = ['rec', 'quo', 'pro', 'pyt'].concat(ST.fams.includes('cof') ? ['cof'] : []);
+    const gcfg = Object.assign({}, cfg, { fams });
+    qs = shuffle(IDS.filter(i => fams.includes(i.fam))).map(s => genQuestion(gcfg, s));
+  } else if (srcs) {
+    qs = shuffle(srcs).map(s => genQuestion(cfg, s));
+  } else {
+    let last = null;
+    for (let i = 0; i < ST.testLen; i++) { const q = genQuestion(cfg, null, last); qs.push(q); last = q.src.id; }
+  }
+  TS = { qs, i: 0, res: [], kind, done: false };
+  $('#ts-root').innerHTML = `<div class="exam-head"><b id="ts-count"></b><button class="linkbtn" id="ts-quit">Quit and score what I've answered</button></div>
+    <div class="bar timer"><span id="ts-bar"></span></div>
+    <div class="qgrid" id="ts-grid"><div id="ts-q"></div><div class="hexcard"><svg id="hx-test" aria-label="Magic hexagon"></svg><p class="caption"><span class="muted">${ST.hex.test === 'labels' ? 'Labeled hexagon' : 'Blank hexagon: recall which function sits where'}</span></p></div></div>`;
+  TS.hex = new Hex($('#hx-test'));
+  $('#ts-quit').onclick = () => tsResults();
+  tsShow();
+  window.scrollTo({ top: $('#view-test').offsetTop - 70, behavior: 'smooth' });
+}
+function tsShow() {
+  const q = TS.qs[TS.i];
+  $('#ts-count').textContent = `Question ${TS.i + 1} of ${TS.qs.length}`;
+  $('#ts-bar').style.width = (TS.i / TS.qs.length * 100) + '%';
+  $('#ts-grid').classList.toggle('hexfirst', q.type === 'click' || q.type === 'build');
+  TS.ctrl = mountQuestion(q, $('#ts-q'), TS.hex, ST.hex.test === 'labels', (val, ok) => {
+    TS.res.push({ q, val, ok });
+    record(q, ok);
+    TS.i++;
+    setTimeout(() => { if (TS && !TS.done) (TS.i < TS.qs.length ? tsShow() : tsResults()); }, 200);
+  });
+}
+function tsResults() {
+  if (!TS || TS.done) return;
+  TS.done = true;
+  const res = TS.res, n = res.length, c = res.filter(r => r.ok).length;
+  if (n) { ST.tests.unshift({ d: Date.now(), n, c, kind: TS.kind }); ST.tests = ST.tests.slice(0, 10); save(); }
+  const pct = n ? Math.round(100 * c / n) : 0;
+  const title = TS.kind === 'gauntlet' ? 'Gauntlet result' : TS.kind === 'retry' ? 'Retry result' : 'Test result';
+  const sub = `${c} of ${n} correct${n < TS.qs.length ? ` (stopped after ${n} of ${TS.qs.length})` : ''}${pct === 100 && n >= 10 ? ' · perfect' : ''}`;
+  const root = $('#ts-root');
+  root.innerHTML = resultsHTML(res, title, pct + '%', sub);
+  const missed = res.filter(r => !r.ok).map(r => r.q.src);
+  const act = root.querySelector('[data-actions]');
+  act.innerHTML = `<button class="btn" data-a="new">New test</button>${missed.length ? `<button class="btn ghost" data-a="retry">Retry the ${missed.length} missed (new questions)</button>` : ''}<button class="btn ghost" data-a="home">Settings</button>`;
+  act.onclick = e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'new') tsStart(TS.kind === 'gauntlet' ? 'gauntlet' : 'test');
+    if (a.dataset.a === 'retry') tsStart('retry', missed);
+    if (a.dataset.a === 'home') tsHome();
+  };
+  wireReview(root, res);
+  window.scrollTo({ top: $('#view-test').offsetTop - 70, behavior: 'smooth' });
+}
+
+/* ---------- Sprint ---------- */
+let SP = null;
+function spHome() {
+  SP = null;
+  $('#sp-root').innerHTML = `<div class="modehead"><div><h2>60-second sprint</h2><p class="muted">Answer as many as you can. A wrong answer shows the fix for a moment, then you keep going. Keyboard: 1–7 picks an option, T/F answers true-or-false.</p></div>
+      <div class="statline"><span class="pill started">Best: ${ST.sprintBest}</span></div></div>
+    <details class="settings" id="sp-settings"></details>
+    <div class="btnrow"><button class="btn" id="sp-go">Start sprint</button></div>`;
+  bindSettings($('#sp-settings'), 'sprint');
+  $('#sp-go').onclick = spStart;
+}
+function spStart() {
+  SP = { t0: performance.now(), dur: 60000, c: 0, streak: 0, res: [], over: false, last: null };
+  $('#sp-root').innerHTML = `<div class="sp-head"><div class="sp-stat"><span id="sp-time">60.0</span><small>seconds</small></div><div class="sp-stat"><span id="sp-score">0</span><small>correct</small></div><div class="sp-stat"><span id="sp-streak">0</span><small>streak</small></div><button class="linkbtn" id="sp-stop" style="margin-left:auto">End now</button></div>
+    <div class="bar timer"><span id="sp-bar" style="width:100%"></span></div>
+    <div class="qgrid" id="sp-grid"><div id="sp-q"></div><div class="hexcard"><svg id="hx-sprint" aria-label="Magic hexagon"></svg></div></div>`;
+  SP.hex = new Hex($('#hx-sprint'));
+  $('#sp-stop').onclick = () => spEnd();
+  spNext();
+  SP.timer = setInterval(spTick, 100);
+  window.scrollTo({ top: $('#view-sprint').offsetTop - 70, behavior: 'smooth' });
+}
+function spTick() {
+  if (!SP || SP.over) return;
+  const left = Math.max(0, SP.dur - (performance.now() - SP.t0));
+  $('#sp-time').textContent = (left / 1000).toFixed(1);
+  $('#sp-bar').style.width = (left / SP.dur * 100) + '%';
+  if (left <= 0) spEnd();
+}
+function spNext() {
+  if (!SP || SP.over) return;
+  const q = genQuestion(cfgOf('sprint'), null, SP.last);
+  SP.last = q.src.id;
+  $('#sp-grid').classList.toggle('hexfirst', q.type === 'click' || q.type === 'build');
+  const ctrl = SP.ctrl = mountQuestion(q, $('#sp-q'), SP.hex, ST.hex.sprint === 'labels', (val, ok) => {
+    if (!SP || SP.over) return;
+    SP.res.push({ q, val, ok });
+    record(q, ok);
+    if (ok) { SP.c++; SP.streak++; } else SP.streak = 0;
+    $('#sp-score').textContent = SP.c;
+    $('#sp-streak').textContent = SP.streak;
+    ctrl.flash(ok);
+    if (!ok) ctrl.reveal(val, ok);
+    setTimeout(() => { if (SP && SP.ctrl === ctrl) spNext(); }, ok ? 260 : 1600);
+  });
+}
+function spEnd(silent) {
+  if (!SP || SP.over) return;
+  SP.over = true;
+  clearInterval(SP.timer);
+  const res = SP.res, n = res.length, c = SP.c;
+  const newBest = c > ST.sprintBest;
+  if (newBest) { ST.sprintBest = c; save(); }
+  if (silent) { SP = null; return; }
+  const root = $('#sp-root');
+  root.innerHTML = resultsHTML(res, 'Sprint result', c + ' correct', `${n} answered · ${n ? Math.round(100 * c / n) : 0}% accuracy · ${newBest ? 'new best!' : 'best: ' + ST.sprintBest}`);
+  const act = root.querySelector('[data-actions]');
+  act.innerHTML = `<button class="btn" data-a="again">Sprint again</button><button class="btn ghost" data-a="home">Settings</button>`;
+  act.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; a.dataset.a === 'again' ? spStart() : spHome(); };
+  root.querySelectorAll('details.rev.ok').forEach(d => d.removeAttribute('open'));
+  wireReview(root, res);
+}
+
+/* ---------- Reference ---------- */
+function refRender() {
+  const groups = FAM_ORDER.map(k => {
+    const ids = IDS.filter(i => i.fam === k);
+    return `<div class="sheet-group"><h2 style="color:${FAM[k].color}">${FAM[k].name} <span class="muted small">${ids.length}${k === 'cof' ? ' · bonus, not in the 27' : ''}</span></h2>
+      <p class="small">${FAM[k].rule}</p>
+      <div class="reflist">${ids.map(i => `<a class="refrow" href="#explore" data-open="${i.id}">${identHTML(i)}${mastery(i.id)}</a>`).join('')}</div></div>`;
+  }).join('');
+  $('#ref-root').innerHTML = `<div class="sheet-head"><div><h2>All identities</h2><p class="muted" style="margin:0">6 + 12 + 6 + 3 = <b>27</b> from the four core rules, plus 6 cofunctions from the hexagon's mirror symmetry. Click any identity to trace it on the hexagon. The badges show your correct / attempts.</p></div><button class="btn ghost small" id="ref-print">Print</button></div>
+    <div class="refgrid">${groups}
+      <div class="sheet-group"><h2>Domains</h2><p class="small">Every identity holds only where both sides are defined. Anything with csc or cot excludes x = nπ, and anything with sec or tan excludes x = π/2 + nπ. Example: sin x = 1/csc x fails at x = 0, where sin 0 = 0 but csc 0 is undefined. Check it in Explore by setting x to 0°.</p></div>
+    </div>`;
+  $('#ref-print').onclick = () => window.print();
+}
+$('#ref-root').addEventListener('click', e => {
+  const a = e.target.closest('[data-open]'); if (!a) return;
+  EX.sel = a.dataset.open; EX.fam = 'all'; EX.v = null;
+});
+
+/* ---------- routing, keyboard, reset ---------- */
+const VIEWS = ['explore', 'practice', 'test', 'sprint', 'reference'];
+function route() {
+  let v = location.hash.replace('#', '') || 'explore';
+  if (!VIEWS.includes(v)) v = 'explore';
+  if (SP && !SP.over && v !== 'sprint') spEnd(true);
+  if (v !== 'explore') stopTour();
+  VIEWS.forEach(k => $('#view-' + k).classList.toggle('active', k === v));
+  $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === v));
+  CUR = v;
+  if (v === 'explore') renderExplore();
+  if (v === 'practice') { bindSettings($('#pr-settings'), 'practice', () => prNext()); if (!PR.q) prNext(); }
+  if (v === 'test' && !TS) tsHome();
+  if (v === 'sprint' && (!SP || SP.over)) { if (!SP) spHome(); }
+  if (v === 'reference') refRender();
+}
+window.addEventListener('hashchange', route);
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, tag = (t.tagName || '').toLowerCase();
+  if (tag === 'select' || tag === 'textarea' || (tag === 'input' && !['range', 'checkbox', 'radio'].includes(t.type))) return;
+  let ctrl = null;
+  if (CUR === 'practice') ctrl = PR.ctrl;
+  else if (CUR === 'test' && TS && !TS.done && TS.i < TS.qs.length) ctrl = TS.ctrl;
+  else if (CUR === 'sprint' && SP && !SP.over) ctrl = SP.ctrl;
+  if (!ctrl) return;
+  if (e.key === 'Enter') {
+    if (CUR === 'practice' && ctrl.answered) { e.preventDefault(); prNext(); }
+    return;
+  }
+  if (ctrl.key(e)) e.preventDefault();
+});
+bindSettings($('#pr-settings'), 'practice', () => prNext());
+$('#reset-progress').addEventListener('click', () => {
+  if (!confirm('Reset all magic-hexagon progress (mastery, best sprint, test history)?')) return;
+  ST = Object.assign(clone(DEF), { fams: ST.fams, types: ST.types, hex: ST.hex, weak: ST.weak });
+  save();
+  route();
+});
+
+// test hook for automated verification (harmless in production)
+window.__MH = { IDS, holds, genQuestion, grade, makeBlank, makeTF, makeBuild, makeFam, ev, BUILDABLE, TOK, F };
+route();
+})();
+</script>
+</body>
+</html>
